@@ -1,0 +1,46 @@
+# Git
+.gitignore
+
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Databases (runbook 20-operations.md: dev/test only, never committed)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+server/prisma/*.db
+
+# Backups
+backups/
+
+# Builds
+dist/
+build/
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# ZCode Sites deploy staging (site-deploy skill)
+.zcode-site/
+.zcode-site.json
