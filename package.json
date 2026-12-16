@@ -4,18 +4,19 @@
   "private": true,
   "description": "Nile Telecom prepaid telecom platform (graduation project, production-grade)",
   "scripts": {
-    "setup": "npm --prefix server ci && npm --prefix server run prisma:generate && npm --prefix server run migrate:deploy && npm --prefix server run db:seed && npm --prefix web ci && npm --prefix web run build && npm --prefix e2e ci && npm --prefix e2e run install:chromium",
-    "dev": "npm --prefix server run dev & npm --prefix web run dev",
-    "dev:server": "npm --prefix server run dev",
-    "dev:web": "npm --prefix web run dev",
-    "build": "npm --prefix server run build && npm --prefix web run build",
-    "start": "npm --prefix server run start",
-    "test": "npm --prefix server run test",
-    "test:e2e": "npm --prefix e2e run test",
-    "test:all": "npm --prefix server run test && npm --prefix e2e run test",
-    "seed": "npm --prefix server run db:seed",
-    "db:backup": "npm --prefix server run db:backup",
-    "consistency:check": "npm --prefix server run consistency:check",
-    "views:check": "npm --prefix server run views:check"
+    "setup": "cd server && npm ci --no-audit --no-fund && npm run prisma:generate && npm run migrate:deploy && npm run db:seed && cd ../web && npm ci --no-audit --no-fund && npm run build && cd ../e2e && npm ci --no-audit --no-fund && npm run install:chromium",
+    "dev": "cd server && npm run dev & cd web && npm run dev",
+    "dev:server": "cd server && npm run dev",
+    "dev:web": "cd web && npm run dev",
+    "build": "cd server && npm run build && cd ../web && npm run build",
+    "start": "cd server && npm run start",
+    "test": "cd server && npm run test",
+    "test:e2e": "cd e2e && npm run test",
+    "test:all": "cd server && npm run test && cd ../e2e && npm run test",
+    "seed": "cd server && npm run db:seed",
+    "db:backup": "cd server && npm run db:backup",
+    "consistency:check": "cd server && npm run consistency:check",
+    "views:check": "cd server && npm run views:check",
+    "perf:baseline": "cd server && npm run perf:baseline"
   }
 }

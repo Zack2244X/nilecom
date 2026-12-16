@@ -1,6 +1,7 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../src/db/client";
 import { hashPassword } from "../src/utils/password";
 import { chargePiastres, egpToPiastres, egpToUnitPrice } from "../src/utils/money";
+// prisma client comes from src/db/client so the runbook DATABASE_URL wins
 
 // Nile Telecom realistic seed (10-technical.md section 7):
 // 50 fully synthetic Egyptian customers, ~70 lines, numbers in the real Egyptian
@@ -9,7 +10,7 @@ import { chargePiastres, egpToPiastres, egpToUnitPrice } from "../src/utils/mone
 // all four statuses, and 10 tickets with update chains. Everything complies with
 // B1..B8 from generation time; the balance is computed, never stored.
 
-const prisma = new PrismaClient();
+
 
 function mulberry32(seed: number): () => number {
   let a = seed;

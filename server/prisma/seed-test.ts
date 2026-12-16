@@ -1,10 +1,10 @@
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "../src/db/client";
 import { hashPassword } from "../src/utils/password";
 
 // Deterministic seed for the independent test database (runbook: never touches dev.db).
 // All entities are synthetic; demo passwords are documented in README.
 
-const prisma = new PrismaClient();
+
 
 const DAY_MS = 86_400_000;
 const today = new Date();
