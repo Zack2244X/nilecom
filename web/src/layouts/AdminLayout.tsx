@@ -1,7 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
-import { OfflineBanner } from "../components/ui";
 
 // Isolated admin layout: completely separate chrome from the customer portal.
 
@@ -21,7 +20,6 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen bg-bg">
-      <OfflineBanner />
       <div className="mx-auto flex max-w-7xl">
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-e border-border bg-surface p-4 lg:flex">
           <div className="mb-6 flex items-center gap-3 px-2">

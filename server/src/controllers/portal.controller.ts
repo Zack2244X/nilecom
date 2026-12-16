@@ -30,8 +30,10 @@ function requireIdempotencyKey(req: Request): string {
 export const portalRouter = Router();
 portalRouter.use(requireAuth);
 
-// ---------------------------------------------------------------- plans
-portalRouter.get(
+// ---------------------------------------------------------------- public catalog
+export const publicRouter = Router();
+
+publicRouter.get(
   "/plans",
   asyncHandler(async (_req, res) => {
     const plans = await listPlans(true);
@@ -39,7 +41,7 @@ portalRouter.get(
   })
 );
 
-portalRouter.get(
+publicRouter.get(
   "/plans/:id",
   validate({ params: idParamSchema }),
   asyncHandler(async (req, res) => {

@@ -84,6 +84,9 @@ async function doRefreshCall(): Promise<{ ok: boolean; token: string | null; use
       headers: { "X-CSRF-Token": csrfToken() },
     });
     const data = res.data.data as { accessToken: string; user: AuthUser };
+    // The leader stores the new access token locally too: BroadcastChannel never
+    // delivers to its own sender context.
+    setSession(data.accessToken, data.user);
     return { ok: true, token: data.accessToken, user: data.user };
   } catch {
     return { ok: false, token: null, user: null };

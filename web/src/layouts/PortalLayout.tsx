@@ -1,7 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
-import { OfflineBanner } from "../components/ui";
 
 // Customer portal layout: bottom action bar on mobile (thumb reach per the
 // experience rules), side rail on large screens.
@@ -21,11 +20,10 @@ export default function PortalLayout() {
 
   return (
     <div className="min-h-screen bg-bg pb-24 md:pb-0">
-      <OfflineBanner />
       <header className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white" aria-hidden="true">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white" aria-hidden="true">
               <i className="fa-solid fa-signal" />
             </span>
             <div>
@@ -33,7 +31,7 @@ export default function PortalLayout() {
               <p className="text-xs text-muted">{profile?.name}</p>
             </div>
           </div>
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden items-center gap-1 lg:flex">
             {items.map((item) => (
               <NavLink
                 key={item.to}
@@ -48,7 +46,7 @@ export default function PortalLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button onClick={toggleLanguage} className="rounded-pill border border-border px-3 py-1.5 text-xs font-semibold hover:border-primary">
               {t("common.language")}
             </button>

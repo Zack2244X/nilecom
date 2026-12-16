@@ -1,0 +1,14 @@
+{
+  "name": "nile-telecom-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "install:chromium": "playwright install chromium",
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke.spec.ts",
+    "test:matrix": "playwright test tests/matrix.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

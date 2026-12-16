@@ -68,6 +68,8 @@ const envSchema = z.object({
   LOCK_MINUTES: z.coerce.number().int().positive().default(5),
   NILEPAY_MODE: z.literal("sandbox").default("sandbox"),
   PAYMENT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  API_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(1),
 });
 
 const parsed = envSchema.safeParse(values);

@@ -12,10 +12,11 @@ export const loginLimiter = rateLimit({
   message: { error: { code: "RATE_LIMITED", message: "Too many login attempts, try again later" } },
 });
 
-// General API limiter: generous, protects against abuse.
+// General API limiter: generous, protects against abuse (env-tunable for
+// test environments; the login path keeps its own stricter policy).
 export const apiLimiter = rateLimit({
-  windowMs: 60_000,
-  limit: 300,
+  windowMs: env.API_RATE_LIMIT_WINDOW_MINUTES * 60_000,
+  limit: env.API_RATE_LIMIT_MAX,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: { code: "RATE_LIMITED", message: "Too many requests, slow down" } },

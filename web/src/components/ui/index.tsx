@@ -172,13 +172,15 @@ export function OfflineBanner() {
 export function useOnline(): boolean {
   const [online, setOnline] = useState<boolean>(navigator.onLine);
   useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
+    const sync = () => setOnline(navigator.onLine);
+    window.addEventListener("online", sync);
+    window.addEventListener("offline", sync);
+    // Headless shells may not dispatch the events: poll as a safety net.
+    const timer = setInterval(sync, 1500);
     return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
+      window.removeEventListener("online", sync);
+      window.removeEventListener("offline", sync);
+      clearInterval(timer);
     };
   }, []);
   return online;
@@ -204,24 +206,25 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   return (
     <AnimatePresence>
       {open ? (
-        <>
+        <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center">
           <motion.div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.15 }}
             onClick={onClose}
           />
           <motion.div
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-xl rounded-t-card bg-surface p-5 safe-bottom md:inset-x-auto md:bottom-auto md:top-1/2 md:w-[28rem] md:-translate-y-1/2 md:rounded-card"
-            initial={{ y: "100%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
+            className="relative z-10 max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-card bg-surface p-5 safe-bottom md:rounded-card md:pb-5"
+            initial={{ y: 60, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 60, opacity: 0 }}
+            transition={{ type: "spring", damping: 30, stiffness: 320 }}
             role="dialog"
             aria-modal="true"
             aria-label={title}
+            data-testid="sheet"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-base font-bold">{title}</h3>
@@ -229,10 +232,10 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
                 <i className="fa-solid fa-xmark" aria-hidden="true" />
               </button>
             </div>
-            <div className="md:hidden absolute inset-x-0 top-1.5 mx-auto h-1 w-10 rounded-pill bg-muted/40" aria-hidden="true" />
+            <div className="absolute inset-x-0 top-1.5 mx-auto h-1 w-10 rounded-pill bg-muted/40 md:hidden" aria-hidden="true" />
             {children}
           </motion.div>
-        </>
+        </div>
       ) : null}
     </AnimatePresence>
   );
