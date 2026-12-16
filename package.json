@@ -1,0 +1,21 @@
+{
+  "name": "nile-telecom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nile Telecom prepaid telecom platform (graduation project, production-grade)",
+  "scripts": {
+    "setup": "npm --prefix server ci && npm --prefix server run prisma:generate && npm --prefix server run migrate:deploy && npm --prefix server run db:seed && npm --prefix web ci && npm --prefix web run build && npm --prefix e2e ci && npm --prefix e2e run install:chromium",
+    "dev": "npm --prefix server run dev & npm --prefix web run dev",
+    "dev:server": "npm --prefix server run dev",
+    "dev:web": "npm --prefix web run dev",
+    "build": "npm --prefix server run build && npm --prefix web run build",
+    "start": "npm --prefix server run start",
+    "test": "npm --prefix server run test",
+    "test:e2e": "npm --prefix e2e run test",
+    "test:all": "npm --prefix server run test && npm --prefix e2e run test",
+    "seed": "npm --prefix server run db:seed",
+    "db:backup": "npm --prefix server run db:backup",
+    "consistency:check": "npm --prefix server run consistency:check",
+    "views:check": "npm --prefix server run views:check"
+  }
+}

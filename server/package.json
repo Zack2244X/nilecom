@@ -1,0 +1,55 @@
+{
+  "name": "nile-telecom-server",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
+    "db:backup": "tsx src/scripts/backup.ts",
+    "consistency:check": "tsx src/scripts/consistency-check.ts",
+    "views:check": "tsx src/scripts/view-queries.ts",
+    "perf:baseline": "tsx src/scripts/perf-baseline.ts",
+    "openapi:export": "tsx src/scripts/export-openapi.ts",
+    "test": "vitest run --pool forks --poolOptions.forks.singleFork",
+    "test:unit": "vitest run tests/unit --pool forks --poolOptions.forks.singleFork",
+    "test:int": "vitest run tests/integration --pool forks --poolOptions.forks.singleFork"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
+    "@prisma/client": "^6.5.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/node": "^22.10.5",
+    "@types/supertest": "^6.0.2",
+    "eslint": "^9.39.5",
+    "prettier": "^3.4.2",
+    "prisma": "^6.5.0",
+    "supertest": "^7.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^2.1.8"
+  }
+}

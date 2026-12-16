@@ -1,0 +1,396 @@
+// Nile Telecom — Prisma schema, single logical source of truth for the database.
+// Table and column names are preserved verbatim from docs/original-mysql
+// (prepaid_telecom_full DATA.sql) by naming models and fields exactly as the ERD.
+//
+// Representation decisions (documented in docs/decisions.md):
+// - Money columns (DECIMAL in the original file) are integer piastres (EGP x 100)
+//   so that every financial computation is exact integer arithmetic, never float.
+// - Unit columns (DECIMAL(12,2) in the original file) are integer milli-units (x 1000).
+// - SQLite has no native enums: allowed values are enforced by CHECK constraints
+//   written inside the migration SQL, plus Zod validation at the API edge.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Customers and contact data
+// ---------------------------------------------------------------------------
+
+model CUSTOMERS {
+  Customer_ID       Int      @id @default(autoincrement())
+  National_ID       String   @unique
+  Full_Name         String
+  Date_Of_Birth     DateTime
+  Email             String?  @unique
+  Street            String?
+  City              String
+  Governorate       String
+  Customer_Status   String
+  Registration_Date DateTime
+  // Infrastructure addition (auth identity for the customer portal), D-011
+  Password_Hash     String?
+
+  Contact_Numbers CUSTOMER_CONTACT_NUMBERS[]
+  Mobile_Lines    MOBILE_LINES[]
+  Support_Tickets SUPPORT_TICKETS[]
+
+  @@map("CUSTOMERS")
+}
+
+model CUSTOMER_CONTACT_NUMBERS {
+  Customer_ID    Int
+  Contact_Number String
+
+  Customer CUSTOMERS @relation(fields: [Customer_ID], references: [Customer_ID])
+
+  @@id([Customer_ID, Contact_Number])
+  @@map("CUSTOMER_CONTACT_NUMBERS")
+}
+
+// ---------------------------------------------------------------------------
+// Branches and staff
+// ---------------------------------------------------------------------------
+
+model BRANCHES {
+  Branch_ID    Int     @id @default(autoincrement())
+  Branch_Name  String
+  City         String
+  Address_Line String
+  Phone_Number String
+
+  Employees EMPLOYEES[]
+
+  @@map("BRANCHES")
+}
+
+model EMPLOYEES {
+  Employee_ID     Int      @id @default(autoincrement())
+  Branch_ID       Int
+  Full_Name       String
+  Phone_Number    String?
+  Job_Role        String
+  Hire_Date       DateTime
+  Employee_Status String
+  // Infrastructure additions (auth identity for the admin portal), D-011
+  Email           String?  @unique
+  Password_Hash   String?
+
+  Branch          BRANCHES         @relation(fields: [Branch_ID], references: [Branch_ID])
+  Support_Tickets SUPPORT_TICKETS[]
+  Ticket_Updates  TICKET_UPDATES[]
+
+  @@index([Branch_ID])
+  @@map("EMPLOYEES")
+}
+
+// ---------------------------------------------------------------------------
+// Lines, numbers and SIMs
+// ---------------------------------------------------------------------------
+
+model MOBILE_LINES {
+  Line_ID           Int       @id @default(autoincrement())
+  Customer_ID       Int
+  Line_Status       String
+  Activation_Date   DateTime?
+  Deactivation_Date DateTime?
+
+  Customer        CUSTOMERS           @relation(fields: [Customer_ID], references: [Customer_ID])
+  Number_Assigns  NUMBER_ASSIGNMENTS[]
+  SIM_Assigns     SIM_ASSIGNMENTS[]
+  Transactions    TRANSACTIONS[]
+  Subscriptions   SUBSCRIPTIONS[]
+  Usage_Records   USAGE_RECORDS[]
+  Support_Tickets SUPPORT_TICKETS[]
+
+  @@index([Customer_ID])
+  @@map("MOBILE_LINES")
+}
+
+model PHONE_NUMBERS {
+  Number_ID     Int     @id @default(autoincrement())
+  Phone_Number  String  @unique
+  Number_Status String
+
+  Number_Assigns NUMBER_ASSIGNMENTS[]
+
+  @@map("PHONE_NUMBERS")
+}
+
+model SIM_CARDS {
+  SIM_ID          Int       @id @default(autoincrement())
+  ICCID           String    @unique
+  SIM_Type        String
+  SIM_Status      String
+  Activation_Date DateTime?
+
+  SIM_Assigns SIM_ASSIGNMENTS[]
+
+  @@map("SIM_CARDS")
+}
+
+model NUMBER_ASSIGNMENTS {
+  Assignment_ID Int      @id @default(autoincrement())
+  Line_ID       Int
+  Number_ID     Int
+  Start_Date    DateTime
+  End_Date      DateTime?
+
+  Line   MOBILE_LINES  @relation(fields: [Line_ID], references: [Line_ID])
+  Number PHONE_NUMBERS @relation(fields: [Number_ID], references: [Number_ID])
+
+  @@index([Line_ID])
+  @@index([Number_ID])
+  @@map("NUMBER_ASSIGNMENTS")
+}
+
+model SIM_ASSIGNMENTS {
+  Assignment_ID Int      @id @default(autoincrement())
+  Line_ID       Int
+  SIM_ID        Int
+  Start_Date    DateTime
+  End_Date      DateTime?
+
+  Line MOBILE_LINES @relation(fields: [Line_ID], references: [Line_ID])
+  SIM  SIM_CARDS    @relation(fields: [SIM_ID], references: [SIM_ID])
+
+  @@index([Line_ID])
+  @@index([SIM_ID])
+  @@map("SIM_ASSIGNMENTS")
+}
+
+// ---------------------------------------------------------------------------
+// Services, plans and allowances
+// ---------------------------------------------------------------------------
+
+model SERVICE_TYPES {
+  Service_Type_ID    Int     @id @default(autoincrement())
+  Service_Name       String  @unique
+  Unit_Label         String
+  Default_Unit_Price Int // EGP x 10000, exact DECIMAL(10,4) form
+  Is_Active          Boolean
+
+  Plan_Allowances PLAN_ALLOWANCES[]
+  Usage_Records   USAGE_RECORDS[]
+
+  @@map("SERVICE_TYPES")
+}
+
+model PLANS {
+  Plan_ID       Int     @id @default(autoincrement())
+  Plan_Name     String
+  Plan_Type     String
+  Plan_Price    Int // piastres, frozen per B6: a price change is a new row
+  Validity_Days Int
+  Is_Active     Boolean
+
+  Allowances    PLAN_ALLOWANCES[]
+  Subscriptions SUBSCRIPTIONS[]
+
+  @@map("PLANS")
+}
+
+model PLAN_ALLOWANCES {
+  Plan_ID          Int
+  Service_Type_ID  Int
+  Included_Units   Int // milli-units
+  Extra_Unit_Price Int // EGP x 10000, exact DECIMAL(10,4) form
+
+  Plan         PLANS         @relation(fields: [Plan_ID], references: [Plan_ID])
+  Service_Type SERVICE_TYPES @relation(fields: [Service_Type_ID], references: [Service_Type_ID])
+
+  @@id([Plan_ID, Service_Type_ID])
+  @@map("PLAN_ALLOWANCES")
+}
+
+// ---------------------------------------------------------------------------
+// Money, subscriptions and usage
+// ---------------------------------------------------------------------------
+
+model TRANSACTIONS {
+  Transaction_ID       Int       @id @default(autoincrement())
+  Line_ID              Int
+  Transaction_Type     String
+  Amount               Int // piastres, historical amount fixed at charge time (B7 extension)
+  Transaction_Datetime DateTime
+  Payment_Method       String?
+  Transaction_Status   String
+  Recharge_Serial      String?   @unique
+  // Infrastructure additions for the NilePay window lifecycle, D-012
+  Payment_Reference    String?
+  Payment_Provider     String?
+  Expires_At           DateTime?
+  Failure_Reason       String?
+
+  Line          MOBILE_LINES    @relation(fields: [Line_ID], references: [Line_ID])
+  Subscriptions SUBSCRIPTIONS[]
+  Charges       USAGE_CHARGES[]
+
+  @@index([Line_ID])
+  @@index([Transaction_Datetime])
+  @@index([Transaction_Status])
+  @@map("TRANSACTIONS")
+}
+
+model SUBSCRIPTIONS {
+  Subscription_ID         Int      @id @default(autoincrement())
+  Line_ID                 Int
+  Plan_ID                 Int
+  Purchase_Transaction_ID Int      @unique
+  Start_Date              DateTime
+  End_Date                DateTime
+  Subscription_Status     String
+
+  Line          MOBILE_LINES    @relation(fields: [Line_ID], references: [Line_ID])
+  Plan          PLANS           @relation(fields: [Plan_ID], references: [Plan_ID])
+  Purchase_Txn  TRANSACTIONS    @relation(fields: [Purchase_Transaction_ID], references: [Transaction_ID])
+  Usage_Records USAGE_RECORDS[]
+
+  @@index([Line_ID])
+  @@index([Plan_ID])
+  @@map("SUBSCRIPTIONS")
+}
+
+model USAGE_RECORDS {
+  Usage_ID        Int       @id @default(autoincrement())
+  Line_ID         Int
+  Service_Type_ID Int
+  Subscription_ID Int?
+  Usage_Event_Ref String    @unique
+  Usage_Datetime  DateTime
+  Consumed_Units  Int // milli-units
+  Network_Type    String?
+
+  Line         MOBILE_LINES    @relation(fields: [Line_ID], references: [Line_ID])
+  Service_Type SERVICE_TYPES   @relation(fields: [Service_Type_ID], references: [Service_Type_ID])
+  Subscription SUBSCRIPTIONS?  @relation(fields: [Subscription_ID], references: [Subscription_ID])
+  Charges      USAGE_CHARGES[]
+
+  @@index([Line_ID])
+  @@index([Subscription_ID])
+  @@index([Service_Type_ID])
+  @@index([Usage_Datetime])
+  @@map("USAGE_RECORDS")
+}
+
+model USAGE_CHARGES {
+  Usage_ID       Int
+  Transaction_ID Int
+
+  Usage       USAGE_RECORDS @relation(fields: [Usage_ID], references: [Usage_ID])
+  Transaction TRANSACTIONS  @relation(fields: [Transaction_ID], references: [Transaction_ID])
+
+  @@id([Usage_ID, Transaction_ID])
+  @@map("USAGE_CHARGES")
+}
+
+// ---------------------------------------------------------------------------
+// Support
+// ---------------------------------------------------------------------------
+
+model SUPPORT_TICKETS {
+  Ticket_ID        Int       @id @default(autoincrement())
+  Customer_ID      Int
+  Line_ID          Int?
+  Employee_ID      Int?
+  Category         String
+  Priority         String
+  Ticket_Status    String
+  Subject          String
+  Description      String
+  Created_Datetime DateTime
+  Closed_Datetime  DateTime?
+
+  Customer CUSTOMERS        @relation(fields: [Customer_ID], references: [Customer_ID])
+  Line     MOBILE_LINES?    @relation(fields: [Line_ID], references: [Line_ID])
+  Employee EMPLOYEES?       @relation(fields: [Employee_ID], references: [Employee_ID])
+  Updates  TICKET_UPDATES[]
+
+  @@index([Customer_ID])
+  @@index([Line_ID])
+  @@index([Employee_ID])
+  @@index([Ticket_Status])
+  @@map("SUPPORT_TICKETS")
+}
+
+model TICKET_UPDATES {
+  Ticket_ID       Int
+  Update_No       Int
+  Employee_ID     Int
+  Update_Datetime DateTime
+  Old_Status      String?
+  New_Status      String
+  Description     String
+
+  Ticket   SUPPORT_TICKETS @relation(fields: [Ticket_ID], references: [Ticket_ID])
+  Employee EMPLOYEES       @relation(fields: [Employee_ID], references: [Employee_ID])
+
+  @@id([Ticket_ID, Update_No])
+  @@index([Employee_ID])
+  @@map("TICKET_UPDATES")
+}
+
+// ---------------------------------------------------------------------------
+// Infrastructure: audit, idempotency, sessions
+// ---------------------------------------------------------------------------
+
+model Audit_Logs {
+  Log_ID      Int      @id @default(autoincrement())
+  Actor_Type  String // CUSTOMER | EMPLOYEE | SYSTEM
+  Actor_ID    Int?
+  Actor_Label String?
+  Action      String
+  Entity_Type String
+  Entity_ID   String?
+  Before_Json String?
+  After_Json  String?
+  IP          String?
+  User_Agent  String?
+  Created_At  DateTime @default(now())
+
+  @@index([Created_At])
+  @@index([Entity_Type, Entity_ID])
+  @@index([Action])
+  @@map("Audit_Logs")
+}
+
+model Idempotency_Keys {
+  Key_ID          Int       @id @default(autoincrement())
+  Idempotency_Key String
+  User_ID         Int
+  Endpoint        String
+  Content_Hash    String
+  Status          String // Pending | Completed | Failed
+  Response_Code   Int?
+  Response_Body   String?
+  Created_At      DateTime  @default(now())
+  Completed_At    DateTime?
+
+  @@unique([Idempotency_Key, User_ID, Endpoint])
+  @@index([Status, Created_At])
+  @@map("Idempotency_Keys")
+}
+
+model Auth_Sessions {
+  Session_ID   Int       @id @default(autoincrement())
+  User_ID      Int
+  User_Kind    String // CUSTOMER | EMPLOYEE
+  Chain_ID     String
+  Refresh_Hash String    @unique
+  User_Agent   String?
+  IP           String?
+  Created_At   DateTime  @default(now())
+  Last_Used_At DateTime?
+  Expires_At   DateTime
+  Revoked_At   DateTime?
+  Replaced_By  Int?
+
+  @@index([User_ID])
+  @@index([Chain_ID])
+  @@map("Auth_Sessions")
+}
