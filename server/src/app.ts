@@ -1,4 +1,6 @@
 import express from "express";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -29,6 +31,20 @@ export function createApp(): express.Express {
   app.use("/api/v1", apiRouter);
 
   setEndpointRegistry(endpointRegistry);
+
+  // Serve the built web app from the same origin when it exists (single-port
+  // production/preview mode). SPA fallback for non-API routes.
+  const webDist = resolve(__dirname, "../../web/dist");
+  if (existsSync(resolve(webDist, "index.html"))) {
+    app.use(express.static(webDist));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api")) {
+        next();
+        return;
+      }
+      res.sendFile(resolve(webDist, "index.html"));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

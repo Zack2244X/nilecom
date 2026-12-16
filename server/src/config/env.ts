@@ -45,12 +45,19 @@ const values: Record<string, string | undefined> = { ...process.env };
 for (const [key, value] of Object.entries(fileEnv)) {
   if (key === "NODE_ENV") continue;
   if (key === "DATABASE_URL") continue;
+  if (key === "PORT") continue; // inherited environment wins (deployment/preview)
   values[key] = value;
 }
+values.PORT = process.env.PORT ?? fileEnv.PORT;
 values.DATABASE_URL = normalizeDatabaseUrl(
   isTest ? fileEnv.TEST_DATABASE_URL ?? process.env.DATABASE_URL : fileEnv.DATABASE_URL ?? process.env.DATABASE_URL
 );
 values.NODE_ENV = process.env.NODE_ENV ?? fileEnv.NODE_ENV;
+
+// The Prisma engine reads process.env.DATABASE_URL directly (datasource
+// overrides are unreliable across engine versions): publish the resolved
+// runbook URL back into the environment before anything instantiates a client.
+process.env.DATABASE_URL = values.DATABASE_URL;
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
