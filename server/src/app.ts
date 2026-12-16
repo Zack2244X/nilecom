@@ -25,8 +25,8 @@ export function createApp(): express.Express {
   app.use(cookieParser());
 
   app.use("/api/v1", apiLimiter);
-  app.use("/api/v1", apiRouter);
   app.use("/api/v1/docs", docsRouter);
+  app.use("/api/v1", apiRouter);
 
   setEndpointRegistry(endpointRegistry);
 

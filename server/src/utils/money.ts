@@ -37,12 +37,12 @@ export function milliToUnits(milli: number): number {
 
 /**
  * Charge in piastres for a consumed quantity at a unit price.
- * unitsMilli x priceX / (MILLI_PER_UNIT x UNIT_PRICE_SCALE), rounded half up.
+ * unitsMilli x priceX / (MILLI_PER_UNIT x UNIT_PRICE_SCALE / 100) = /100000, rounded half up.
  * Example: 250 MB (250000) at 0.0200 EGP/unit (200) -> 500 piastres = 5.00 EGP.
  * Example: 25 min (25000) at 0.1500 EGP/unit (1500) -> 375 piastres = 3.75 EGP.
  */
 export function chargePiastres(unitsMilli: number, unitPriceX: number): number {
-  return Math.round((unitsMilli * unitPriceX) / (MILLI_PER_UNIT * UNIT_PRICE_SCALE));
+  return Math.round((unitsMilli * unitPriceX) / (MILLI_PER_UNIT * UNIT_PRICE_SCALE / 100));
 }
 
 /** Locale-aware currency formatting, per-language Intl (API returns raw numbers). */

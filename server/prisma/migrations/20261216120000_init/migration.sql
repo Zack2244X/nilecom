@@ -158,6 +158,7 @@ CREATE TABLE "TRANSACTIONS" (
     "Payment_Provider" TEXT,
     "Expires_At" DATETIME,
     "Failure_Reason" TEXT,
+    "Plan_ID" INTEGER,
     CONSTRAINT ck_txn_type CHECK (Transaction_Type IN ('Recharge', 'Plan_Purchase', 'Usage_Debit')),
     CONSTRAINT ck_txn_status CHECK (Transaction_Status IN ('Completed', 'Pending', 'Failed', 'Reversed')),
     CONSTRAINT ck_txn_amount CHECK (Amount >= 0),

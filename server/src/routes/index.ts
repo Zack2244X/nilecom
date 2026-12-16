@@ -1,9 +1,12 @@
 import { Router } from "express";
 import { authRouter } from "../controllers/auth.controller";
+import { portalRouter } from "../controllers/portal.controller";
+import { adminRouter } from "../controllers/admin.controller";
 
 export const apiRouter = Router();
 
-// Domain routers are mounted in Phase 3 (customers, lines, plans, wallet,
-// payments, usage, tickets, reports, admin).
+// Domain routers: auth, customer portal and the isolated admin area.
 
 apiRouter.use("/auth", authRouter);
+apiRouter.use("/", portalRouter);
+apiRouter.use("/admin", adminRouter);

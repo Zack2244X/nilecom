@@ -226,6 +226,7 @@ model Transaction {
   Payment_Provider     String?
   Expires_At           DateTime?
   Failure_Reason       String?
+  Plan_ID              Int?
 
   Line MobileLine @relation(fields: [Line_ID], references: [Line_ID])
   subscriptions Subscription[]

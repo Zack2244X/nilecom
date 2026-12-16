@@ -158,9 +158,12 @@ describe("Phase 2: authentication and access control", () => {
   });
 
   it("responds with the unified error contract for unknown routes", async () => {
-    const res = await request.get("/api/v1/does-not-exist");
-    expect(res.status).toBe(404);
-    expect(res.body).toEqual({ error: { code: "NOT_FOUND", message: "Resource not found" } });
+    const outside = await request.get("/does-not-exist");
+    expect(outside.status).toBe(404);
+    expect(outside.body).toEqual({ error: { code: "NOT_FOUND", message: "Resource not found" } });
+    const inside = await request.get("/api/v1/does-not-exist");
+    expect(inside.status).toBe(401);
+    expect(inside.body.error.code).toBe("UNAUTHENTICATED");
   });
 
   it("hashes refresh tokens: no raw refresh token is stored in the database", async () => {

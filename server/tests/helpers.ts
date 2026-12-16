@@ -26,6 +26,10 @@ export async function loginCustomerA(): Promise<string> {
   return loginAndGetToken(CUSTOMER_A_EMAIL, CUSTOMER_PASSWORD);
 }
 
+export async function loginCustomerB(): Promise<string> {
+  return loginAndGetToken(CUSTOMER_B_EMAIL, CUSTOMER_PASSWORD);
+}
+
 /** Extracts just the cookie VALUE from a supertest response. */
 export function cookieValue(res: { headers: Record<string, unknown> }, name: string): string {
   const raw = res.headers["set-cookie"];
