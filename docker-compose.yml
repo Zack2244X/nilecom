@@ -1,0 +1,14 @@
+services:
+  nile-telecom:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      - DATABASE_URL=file:/data/nile.db?connection_limit=1
+      - JWT_ACCESS_SECRET=change-me-to-a-long-random-string
+      - WEB_ORIGIN=${WEB_ORIGIN:-}
+      - NODE_ENV=production
+    volumes:
+      - nile-data:/data
+volumes:
+  nile-data:

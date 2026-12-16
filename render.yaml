@@ -1,0 +1,18 @@
+# Render deployment (Render also builds the Dockerfile directly).
+services:
+  - type: web
+    name: nile-telecom
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/plans
+    envVars:
+      - key: DATABASE_URL
+        value: file:/data/nile.db?connection_limit=1
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+    disk:
+      name: nile-data
+      mountPath: /data
+      sizeGB: 1

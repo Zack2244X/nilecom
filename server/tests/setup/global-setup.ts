@@ -14,6 +14,6 @@ export default function globalSetup(): void {
     rmSync(resolve(__dirname, `../../prisma/test.db${suffix}`), { force: true });
   }
 
-  execSync("node scripts/run-prisma.mjs migrate deploy", { stdio: "inherit", env: { ...process.env, DATABASE_URL: testUrl }, cwd: resolve(__dirname, "../..") });
+  execSync("node scripts/run-prisma.mjs migrate deploy", { stdio: "inherit", env: { ...process.env, PRISMA_DATABASE_URL: testUrl }, cwd: resolve(__dirname, "../..") });
   execSync("npx tsx prisma/seed-test.ts", { stdio: "inherit", env: process.env, cwd: resolve(__dirname, "../..") });
 }
