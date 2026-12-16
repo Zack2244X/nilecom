@@ -78,8 +78,8 @@ async function main(): Promise<void> {
   check(Number(badPurchase[0]!.c) === 0, `B4: ${badPurchase[0]!.c} subscriptions whose purchase transaction is invalid`);
 
   // ------------------------------------------------------------------ B5
-  const planIds = await prisma.PLANS.findMany({ select: { Plan_ID: true } });
-  const allowanceCounts = await prisma.PLAN_ALLOWANCES.groupBy({ by: ["Plan_ID"], _count: { Plan_ID: true } });
+  const planIds = await prisma.plan.findMany({ select: { Plan_ID: true } });
+  const allowanceCounts = await prisma.planAllowance.groupBy({ by: ["Plan_ID"], _count: { Plan_ID: true } });
   const allowedSet = new Set(allowanceCounts.map((a) => a.Plan_ID));
   const withoutAllowance = planIds.filter((p) => !allowedSet.has(p.Plan_ID));
   check(withoutAllowance.length === 0, `B5: plans without allowances: ${withoutAllowance.map((p) => p.Plan_ID).join(",")}`);
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     "SELECT Plan_Name, Plan_Type, COUNT(*) c FROM PLANS WHERE Is_Active = 1 GROUP BY Plan_Name, Plan_Type HAVING c > 1"
   );
   check((duplicateActive as unknown[]).length === 0, `B6: multiple active versions of the same plan: ${safeJson(duplicateActive)}`);
-  const legacy = await prisma.PLANS.findUnique({ where: { Plan_ID: 4 } });
+  const legacy = await prisma.plan.findUnique({ where: { Plan_ID: 4 } });
   check(legacy !== null && legacy.Is_Active === false, "B6: frozen legacy plan example missing (Plan 4 must stay inactive)");
 
   // ------------------------------------------------------------------ B7
@@ -99,10 +99,10 @@ async function main(): Promise<void> {
      JOIN USAGE_CHARGES c ON c.Usage_ID = u.Usage_ID
      JOIN TRANSACTIONS t ON t.Transaction_ID = c.Transaction_ID`
   ) as Array<{ Usage_ID: number; Line_ID: number; Service_Type_ID: number; Consumed_Units: number; Usage_Datetime: Date; Amount: number }>;
-  const services = await prisma.SERVICE_TYPES.findMany();
+  const services = await prisma.serviceType.findMany();
   const serviceById = new Map(services.map((s) => [s.Service_Type_ID, s]));
-  const allowances = await prisma.PLAN_ALLOWANCES.findMany();
-  const subs = await prisma.SUBSCRIPTIONS.findMany();
+  const allowances = await prisma.planAllowance.findMany();
+  const subs = await prisma.subscription.findMany();
   let b7Checked = 0;
   for (const row of chargedRows.slice(0, 300)) {
     const usageAt = new Date(row.Usage_Datetime);
@@ -142,46 +142,46 @@ async function main(): Promise<void> {
   check(negative.length === 0, `B8/seed: lines with negative computed balance: ${safeJson(negative.slice(0, 5))}`);
 
   // ------------------------------------------------------- Seed quality
-  const customerCount = await prisma.CUSTOMERS.count();
+  const customerCount = await prisma.customer.count();
   check(customerCount === 50, `Seed: expected 50 customers, found ${customerCount}`);
-  const lineCount = await prisma.MOBILE_LINES.count();
+  const lineCount = await prisma.mobileLine.count();
   check(lineCount >= 60 && lineCount <= 80, `Seed: expected ~70 lines, found ${lineCount}`);
 
   const badPhones = (await prisma.$queryRawUnsafe(
     "SELECT COUNT(*) c FROM PHONE_NUMBERS WHERE Phone_Number NOT GLOB '[01][01][0]*' OR LENGTH(Phone_Number) <> 11"
   )) as Array<{ c: number }>;
   void badPhones;
-  const phones = await prisma.PHONE_NUMBERS.findMany({ select: { Phone_Number: true } });
+  const phones = await prisma.phoneNumber.findMany({ select: { Phone_Number: true } });
   const prefixBad = phones.filter((p) => !/^(010|011|012|015)[0-9]{8}$/.test(p.Phone_Number));
   check(prefixBad.length === 0, `Seed: ${prefixBad.length} phone numbers outside 010/011/012/015 format`);
-  const contactPhones = await prisma.CUSTOMER_CONTACT_NUMBERS.findMany({ select: { Contact_Number: true } });
+  const contactPhones = await prisma.customerContactNumber.findMany({ select: { Contact_Number: true } });
   const contactBad = contactPhones.filter((p) => !/^(010|011|012|015)[0-9]{8}$/.test(p.Contact_Number));
   check(contactBad.length === 0, `Seed: ${contactBad.length} contact numbers outside the Egyptian prefixes`);
 
-  const iccids = await prisma.SIM_CARDS.findMany({ select: { ICCID: true } });
+  const iccids = await prisma.simCard.findMany({ select: { ICCID: true } });
   const iccidBad = iccids.filter((s) => !/^8920[0-9]{18}$/.test(s.ICCID));
   check(iccidBad.length === 0, `Seed: ${iccidBad.length} ICCIDs not starting with 8920 / not 22 chars`);
 
-  const statuses = await prisma.TRANSACTIONS.groupBy({ by: ["Transaction_Status"], _count: { _all: true } });
+  const statuses = await prisma.transaction.groupBy({ by: ["Transaction_Status"], _count: { _all: true } });
   const statusSet = new Set(statuses.map((s) => s.Transaction_Status));
   for (const required of ["Completed", "Pending", "Failed", "Reversed"]) {
     check(statusSet.has(required), `Seed: no transaction with status ${required}`);
   }
 
-  const ticketCount = await prisma.SUPPORT_TICKETS.count();
+  const ticketCount = await prisma.supportTicket.count();
   check(ticketCount >= 8 && ticketCount <= 12, `Seed: expected 8-12 tickets, found ${ticketCount}`);
 
   const eveningUsage = (await prisma.$queryRawUnsafe(
     "SELECT COUNT(*) c FROM USAGE_RECORDS WHERE CAST(strftime('%H', Usage_Datetime / 1000, 'unixepoch') AS INT) >= 17"
   )) as Array<{ c: number }>;
-  const totalUsage = await prisma.USAGE_RECORDS.count();
+  const totalUsage = await prisma.usageRecord.count();
   const eveningRatio = (Number(eveningUsage[0]!.c) / totalUsage) * 100;
   check(eveningRatio >= 40, `Seed: evening peak ratio too low: ${eveningRatio.toFixed(1)}%`);
   notes.push(`Evening (17:00-23:59) usage ratio: ${eveningRatio.toFixed(1)}%.`);
 
-  const expiredWithFuture = await prisma.SUBSCRIPTIONS.count({ where: { Subscription_Status: "Expired", End_Date: { gte: startOfToday } } });
+  const expiredWithFuture = await prisma.subscription.count({ where: { Subscription_Status: "Expired", End_Date: { gte: startOfToday } } });
   check(expiredWithFuture === 0, `Seed: ${expiredWithFuture} expired subscriptions have future end dates`);
-  const activeWithPast = await prisma.SUBSCRIPTIONS.count({ where: { Subscription_Status: "Active", End_Date: { lt: startOfToday } } });
+  const activeWithPast = await prisma.subscription.count({ where: { Subscription_Status: "Active", End_Date: { lt: startOfToday } } });
   check(activeWithPast === 0, `Seed: ${activeWithPast} active subscriptions ended in the past`);
 
   // Allowance totals never exceed included units per subscription+service.

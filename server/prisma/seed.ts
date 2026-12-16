@@ -182,7 +182,7 @@ async function main(): Promise<void> {
   await prisma.$executeRawUnsafe("DELETE FROM Idempotency_Keys");
   await prisma.$executeRawUnsafe("DELETE FROM Auth_Sessions");
 
-  await prisma.BRANCHES.createMany({
+  await prisma.branch.createMany({
     data: [
       { Branch_ID: 1, Branch_Name: "Mohandessin Branch", City: "Giza", Address_Line: "12 Gameat El Dowal El Arabeya St, Mohandessin", Phone_Number: "0233456789" },
       { Branch_ID: 2, Branch_Name: "Smouha Branch", City: "Alexandria", Address_Line: "45 Victor Emanuel Square, Smouha", Phone_Number: "0342567890" },
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
     ],
   });
 
-  await prisma.EMPLOYEES.createMany({
+  await prisma.employee.createMany({
     data: [
       { Employee_ID: 1, Branch_ID: 1, Full_Name: "Hoda Abdel-Rahman Fathy", Phone_Number: "01000112233", Job_Role: "Branch Manager", Hire_Date: daysAgo(2600), Employee_Status: "Active", Email: "admin@niletelecom.example", Password_Hash: adminHash },
       { Employee_ID: 2, Branch_ID: 1, Full_Name: "Mostafa Adel Kamal", Phone_Number: "01111223344", Job_Role: "Customer Service Agent", Hire_Date: daysAgo(1600), Employee_Status: "Active", Email: "mostafa.kamal@niletelecom.example", Password_Hash: adminHash },
@@ -200,7 +200,7 @@ async function main(): Promise<void> {
     ],
   });
 
-  await prisma.SERVICE_TYPES.createMany({
+  await prisma.serviceType.createMany({
     data: [
       { Service_Type_ID: 1, Service_Name: "Voice Minutes", Unit_Label: "minute", Default_Unit_Price: egpToUnitPrice(0.15), Is_Active: true },
       { Service_Type_ID: 2, Service_Name: "SMS", Unit_Label: "SMS", Default_Unit_Price: egpToUnitPrice(0.25), Is_Active: true },
@@ -209,7 +209,7 @@ async function main(): Promise<void> {
     ],
   });
 
-  await prisma.PLANS.createMany({
+  await prisma.plan.createMany({
     data: [
       { Plan_ID: 1, Plan_Name: "Nile Talk 300", Plan_Type: "Voice", Plan_Price: egpToPiastres(45), Validity_Days: 30, Is_Active: true },
       { Plan_ID: 2, Plan_Name: "Nile Data 2000", Plan_Type: "Data", Plan_Price: egpToPiastres(60), Validity_Days: 30, Is_Active: true },
@@ -220,7 +220,7 @@ async function main(): Promise<void> {
     ],
   });
 
-  await prisma.PLAN_ALLOWANCES.createMany({
+  await prisma.planAllowance.createMany({
     data: [
       { Plan_ID: 1, Service_Type_ID: 1, Included_Units: 300_000, Extra_Unit_Price: egpToUnitPrice(0.12) },
       { Plan_ID: 1, Service_Type_ID: 2, Included_Units: 100_000, Extra_Unit_Price: egpToUnitPrice(0.2) },
@@ -243,7 +243,7 @@ async function main(): Promise<void> {
     const name = CUSTOMER_NAMES[i] as string;
     const [city, governorate] = pick(GOVERNORATES);
     const birthYear = rand(1965, 2003);
-    await prisma.CUSTOMERS.create({
+    await prisma.customer.create({
       data: {
         Customer_ID: i + 1,
         National_ID: generateNationalId(),
@@ -260,7 +260,7 @@ async function main(): Promise<void> {
     });
     const contactCount = rand(1, 2);
     for (let c = 0; c < contactCount; c += 1) {
-      await prisma.CUSTOMER_CONTACT_NUMBERS.create({
+      await prisma.customerContactNumber.create({
         data: { Customer_ID: i + 1, Contact_Number: generatePhone() },
       });
     }
@@ -271,7 +271,7 @@ async function main(): Promise<void> {
   for (let i = 1; i <= 200; i += 1) {
     numbers.push({ Number_ID: i, Phone_Number: generatePhone(), Number_Status: "Available" });
   }
-  await prisma.PHONE_NUMBERS.createMany({ data: numbers });
+  await prisma.phoneNumber.createMany({ data: numbers });
 
   const sims: Array<{ SIM_ID: number; ICCID: string; SIM_Type: string; SIM_Status: string; Activation_Date: Date | null }> = [];
   for (let i = 1; i <= 110; i += 1) {
@@ -284,12 +284,12 @@ async function main(): Promise<void> {
       Activation_Date: status !== "Available" ? daysAgo(rand(30, 700)) : null,
     });
   }
-  await prisma.SIM_CARDS.createMany({ data: sims });
+  await prisma.simCard.createMany({ data: sims });
 
-  const allPlans = await prisma.PLANS.findMany({ include: { Allowances: true } });
+  const allPlans = await prisma.plan.findMany({ include: { Allowances: true } });
   const planById = new Map(allPlans.map((p) => [p.Plan_ID, p]));
   const activePlanIds = [1, 2, 3, 5, 6];
-  const defaultService = await prisma.SERVICE_TYPES.findMany();
+  const defaultService = await prisma.serviceType.findMany();
 
   let numberCursor = 0;
   let simCursor = 0;
@@ -307,7 +307,7 @@ async function main(): Promise<void> {
       lineId += 1;
       const lineStatus = chance(0.88) ? "Active" : chance(0.6) ? "Suspended" : "Deactivated";
       const activation = daysAgo(rand(40, 900));
-      await prisma.MOBILE_LINES.create({
+      await prisma.mobileLine.create({
         data: {
           Line_ID: lineId,
           Customer_ID: customerId,
@@ -322,17 +322,17 @@ async function main(): Promise<void> {
       numberCursor += 1;
       const sim = sims[simCursor] as { SIM_ID: number; ICCID: string };
       simCursor += 1;
-      await prisma.NUMBER_ASSIGNMENTS.create({
+      await prisma.numberAssignment.create({
         data: { Line_ID: lineId, Number_ID: number.Number_ID, Start_Date: activation },
       });
-      await prisma.SIM_ASSIGNMENTS.create({
+      await prisma.simAssignment.create({
         data: { Line_ID: lineId, SIM_ID: sim.SIM_ID, Start_Date: activation },
       });
-      await prisma.PHONE_NUMBERS.update({
+      await prisma.phoneNumber.update({
         where: { Number_ID: number.Number_ID },
         data: { Number_Status: lineStatus === "Deactivated" ? "Retired" : "Assigned" },
       });
-      await prisma.SIM_CARDS.update({
+      await prisma.simCard.update({
         where: { SIM_ID: sim.SIM_ID },
         data: {
           SIM_Status: lineStatus === "Deactivated" ? "Retired" : "Active",
@@ -351,7 +351,7 @@ async function main(): Promise<void> {
         const plan = planById.get(pick(activePlanIds))!;
         const end = new Date(cursor.getTime() + plan.Validity_Days * DAY_MS);
         if (cursor.getTime() >= now.getTime() - 2 * DAY_MS) break;
-        const txn = await prisma.TRANSACTIONS.create({
+        const txn = await prisma.transaction.create({
           data: {
             Line_ID: lineId,
             Transaction_Type: "Plan_Purchase",
@@ -361,7 +361,7 @@ async function main(): Promise<void> {
             Transaction_Status: "Completed",
           },
         });
-        const sub = await prisma.SUBSCRIPTIONS.create({
+        const sub = await prisma.subscription.create({
           data: {
             Line_ID: lineId,
             Plan_ID: plan.Plan_ID,
@@ -384,7 +384,7 @@ async function main(): Promise<void> {
         const plan = planById.get(pick(activePlanIds))!;
         const start = daysAgo(rand(3, 25));
         const end = new Date(start.getTime() + plan.Validity_Days * DAY_MS);
-        const txn = await prisma.TRANSACTIONS.create({
+        const txn = await prisma.transaction.create({
           data: {
             Line_ID: lineId,
             Transaction_Type: "Plan_Purchase",
@@ -394,7 +394,7 @@ async function main(): Promise<void> {
             Transaction_Status: "Completed",
           },
         });
-        const sub = await prisma.SUBSCRIPTIONS.create({
+        const sub = await prisma.subscription.create({
           data: {
             Line_ID: lineId,
             Plan_ID: plan.Plan_ID,
@@ -498,7 +498,7 @@ async function main(): Promise<void> {
       for (const ev of events) {
         if (ev.kind === "Recharge") {
           if (ev.status === "Completed") balance += ev.amount;
-          await prisma.TRANSACTIONS.create({
+          await prisma.transaction.create({
             data: {
               Line_ID: lineId,
               Transaction_Type: "Recharge",
@@ -515,7 +515,7 @@ async function main(): Promise<void> {
           if (balance < ev.amount) {
             const topUp = ev.amount - balance + egpToPiastres(rand(20, 120));
             balance += topUp;
-            await prisma.TRANSACTIONS.create({
+            await prisma.transaction.create({
               data: {
                 Line_ID: lineId,
                 Transaction_Type: "Recharge",
@@ -533,7 +533,7 @@ async function main(): Promise<void> {
         if (balance < ev.amount) {
           const topUp = ev.amount - balance + egpToPiastres(rand(20, 120));
           balance += topUp;
-          await prisma.TRANSACTIONS.create({
+          await prisma.transaction.create({
             data: {
               Line_ID: lineId,
               Transaction_Type: "Recharge",
@@ -546,7 +546,7 @@ async function main(): Promise<void> {
           });
         }
         balance -= ev.amount;
-        const debitTxn = await prisma.TRANSACTIONS.create({
+        const debitTxn = await prisma.transaction.create({
           data: {
             Line_ID: lineId,
             Transaction_Type: "Usage_Debit",
@@ -572,7 +572,7 @@ async function main(): Promise<void> {
     const chunk = allUsageRows.slice(i, i + 400);
     const created = await prisma.$transaction(
       chunk.map((row) =>
-        prisma.USAGE_RECORDS.create({
+        prisma.usageRecord.create({
           data: {
             Line_ID: row.Line_ID,
             Service_Type_ID: row.Service_Type_ID,
@@ -594,11 +594,11 @@ async function main(): Promise<void> {
   for (const [ref, info] of chargeByRef) {
     const usageId = usageIdByRef.get(ref);
     if (!usageId || !info.txnId) continue;
-    await prisma.USAGE_CHARGES.create({ data: { Usage_ID: usageId, Transaction_ID: info.txnId } });
+    await prisma.usageCharge.create({ data: { Usage_ID: usageId, Transaction_ID: info.txnId } });
   }
 
   // 10 tickets with mixed statuses, priorities and coherent update chains.
-  const customers = await prisma.CUSTOMERS.findMany({ select: { Customer_ID: true } });
+  const customers = await prisma.customer.findMany({ select: { Customer_ID: true } });
   const ticketSpecs = [
     { category: "Billing", priority: "High", status: "Resolved", subject: "Unexpected data charges on my line", updates: 3 },
     { category: "Recharge", priority: "Urgent", status: "Open", subject: "Failed bank transfer recharge", updates: 1 },
@@ -615,11 +615,11 @@ async function main(): Promise<void> {
   for (let t = 0; t < ticketSpecs.length; t += 1) {
     const spec = ticketSpecs[t] as (typeof ticketSpecs)[number];
     const customer = pick(customers);
-    const line = await prisma.MOBILE_LINES.findFirst({ where: { Customer_ID: customer.Customer_ID } });
+    const line = await prisma.mobileLine.findFirst({ where: { Customer_ID: customer.Customer_ID } });
     const created = daysAgo(rand(1, 45));
     const closed = spec.status === "Closed" ? new Date(created.getTime() + rand(4, 40) * 3_600_000) : null;
     const assigned = pick([1, 2, 3, 4]);
-    const ticket = await prisma.SUPPORT_TICKETS.create({
+    const ticket = await prisma.supportTicket.create({
       data: {
         Customer_ID: customer.Customer_ID,
         Line_ID: line?.Line_ID ?? null,
@@ -640,7 +640,7 @@ async function main(): Promise<void> {
     if (spec.status === "Closed") flow.push([flow.length > 1 ? "In_Progress" : "Open", "Closed"]);
     for (let u = 0; u < Math.min(spec.updates, flow.length); u += 1) {
       const [oldStatus, newStatus] = flow[u] as [string | null, string];
-      await prisma.TICKET_UPDATES.create({
+      await prisma.ticketUpdate.create({
         data: {
           Ticket_ID: ticket.Ticket_ID,
           Update_No: u + 1,
@@ -660,18 +660,18 @@ async function main(): Promise<void> {
   }
 
   const counts = {
-    customers: await prisma.CUSTOMERS.count(),
-    lines: await prisma.MOBILE_LINES.count(),
-    numbers: await prisma.PHONE_NUMBERS.count(),
-    sims: await prisma.SIM_CARDS.count(),
-    plans: await prisma.PLANS.count(),
-    allowances: await prisma.PLAN_ALLOWANCES.count(),
-    transactions: await prisma.TRANSACTIONS.count(),
-    subscriptions: await prisma.SUBSCRIPTIONS.count(),
-    usageRecords: await prisma.USAGE_RECORDS.count(),
-    usageCharges: await prisma.USAGE_CHARGES.count(),
-    tickets: await prisma.SUPPORT_TICKETS.count(),
-    ticketUpdates: await prisma.TICKET_UPDATES.count(),
+    customers: await prisma.customer.count(),
+    lines: await prisma.mobileLine.count(),
+    numbers: await prisma.phoneNumber.count(),
+    sims: await prisma.simCard.count(),
+    plans: await prisma.plan.count(),
+    allowances: await prisma.planAllowance.count(),
+    transactions: await prisma.transaction.count(),
+    subscriptions: await prisma.subscription.count(),
+    usageRecords: await prisma.usageRecord.count(),
+    usageCharges: await prisma.usageCharge.count(),
+    tickets: await prisma.supportTicket.count(),
+    ticketUpdates: await prisma.ticketUpdate.count(),
   };
   console.log("Seed complete:", JSON.stringify(counts));
   await prisma.$disconnect();

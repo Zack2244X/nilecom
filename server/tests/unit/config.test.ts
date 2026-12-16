@@ -31,7 +31,7 @@ describe("Phase 0: environment and database configuration", () => {
 
   it("runInTx executes and returns data", async () => {
     const result = await runInTx(async (tx) => {
-      const branches = await tx.BRANCHES.count();
+      const branches = await tx.branch.count();
       return branches;
     });
     expect(result).toBeGreaterThan(0);

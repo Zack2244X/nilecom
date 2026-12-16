@@ -197,7 +197,7 @@ CREATE TABLE "USAGE_RECORDS" (
     CONSTRAINT ck_usage_network CHECK (Network_Type IS NULL OR Network_Type IN ('2G', '3G', '4G', '5G')),
     CONSTRAINT fk_usage_line FOREIGN KEY ("Line_ID") REFERENCES "MOBILE_LINES" ("Line_ID") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT fk_usage_service FOREIGN KEY ("Service_Type_ID") REFERENCES "SERVICE_TYPES" ("Service_Type_ID") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_usage_subscription FOREIGN KEY ("Subscription_ID") REFERENCES "SUBSCRIPTIONS" ("Subscription_ID") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT fk_usage_subscription FOREIGN KEY ("Subscription_ID") REFERENCES "SUBSCRIPTIONS" ("Subscription_ID") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -226,8 +226,8 @@ CREATE TABLE "SUPPORT_TICKETS" (
     CONSTRAINT ck_tickets_status CHECK (Ticket_Status IN ('Open', 'In_Progress', 'Resolved', 'Closed')),
     CONSTRAINT ck_tickets_dates CHECK (Closed_Datetime IS NULL OR Closed_Datetime >= Created_Datetime),
     CONSTRAINT fk_tickets_customer FOREIGN KEY ("Customer_ID") REFERENCES "CUSTOMERS" ("Customer_ID") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_tickets_line FOREIGN KEY ("Line_ID") REFERENCES "MOBILE_LINES" ("Line_ID") ON DELETE RESTRICT ON UPDATE CASCADE,
-    CONSTRAINT fk_tickets_employee FOREIGN KEY ("Employee_ID") REFERENCES "EMPLOYEES" ("Employee_ID") ON DELETE RESTRICT ON UPDATE CASCADE
+    CONSTRAINT fk_tickets_line FOREIGN KEY ("Line_ID") REFERENCES "MOBILE_LINES" ("Line_ID") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_employee FOREIGN KEY ("Employee_ID") REFERENCES "EMPLOYEES" ("Employee_ID") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable

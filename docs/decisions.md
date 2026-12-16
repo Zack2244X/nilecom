@@ -18,3 +18,13 @@
 ## 2026-12-16 — استلام ملف SQL الأصلي
 
 - **D-008** — استُلم ملف `prepaid_telecom_full DATA.sql` من المستخدم وفق بروتوكول الملف الأصلي في 10-technical.md. البصمة SHA-256: `df49bb3a576406d447958087a42879fda82b709df45fabd7d0227fe99e39dcf5`. تاريخ الاستلام: 2026-12-16. الجرد الفعلي للملف: 18 CREATE TABLE، 23 مفتاح أجنبي fk_*، 30 قيد ck_*، 6 مفاتيح فريدة، 13 استعلام عرض موثق، وكتلة قواعد B1-B8، مع بيانات عينة كاملة. الملف مطابق لوصف الحزمة، فلا فروقات تحتاج قراراً، والتنفيذ يبدأ به كمرجع تصميم فقط (ممنوع تنفيذه على SQLite).
+
+## 2026-12-16 — قرارات المرحلتين 0 و1 و2
+
+- **D-009** — تمثيل المال: الأعمدة المالية (Amount, Plan_Price) أعداد صحيحة بالقرش (EGP × 100) بدل DECIMAL، لأن SQLite يخزن DECIMAL كـ REAL Float وممنوع الحساب المالي بـ Float نهائياً. أسعار الوحدات (Default_Unit_Price, Extra_Unit_Price) أعداد صحيحة بـ EGP × 10000 لمطابقة DECIMAL(10,4) الأصلية بالضبط. أسماء الأعمدة محفوظة حرفياً.
+- **D-010** — وحدات الاستهلاك (Included_Units, Consumed_Units) أعداد صحيحة بجزء الألفي من الوحدة (milli-units)، فكل الحسابات صحيحة تماماً بلا فواصل عائمة.
+- **D-011** — إضافة أعمدة مصادقة للجداول الأصلية بدل جدول Users منفصل (لأن العدد الإلزامي 20 جدول): CUSTOMERS.Password_Hash و CUSTOMERS.Email فريد (للتسجيل)، و EMPLOYEES.Email و EMPLOYEES.Password_Hash. لا تخزين لأي كلمة مرور صريحة.
+- **D-012** — جدول ثالث للبنية التحتية Auth_Sessions (المجموع 21 جدول لا 20): دوران الـ Refresh Token واكتشاف إعادة الاستخدام وسقف الجلسات الخمس والإبطال الفوري يستحيل تنفيذهم أمنياً بلا سجل جلسات دائم في القاعدة. انحراف موثق عن عدد الجداول لمصلحة متطلبات Security Hardening، وأعمدة NilePay (Payment_Reference, Payment_Provider, Expires_At, Failure_Reason) أضيفت لجدول TRANSACTIONS بدل جدول جديد.
+- **D-013** — معرفات Transaction_ID و Usage_ID و Log_ID و Key_ID: Int بدل BIGINT الأصلية (SQLite INTEGER 64-bit يقبلها، والنطاق كافٍ بمراحل، ويجنب مشاكل تسلسل BigInt في JSON).
+- **D-014** — Express 4.22 بدل 5: توافق موثوق مع وسطاء express-rate-limit و cookie-parser ومسارات بدون قيود path-to-regexp الجديدة.
+- **D-015** — دالة الدخول تبحث في CUSTOMERS و EMPLOYEES بالبريد، ودور ADMIN مرتبط بالموظفين و CUSTOMER بالعملاء، بلا عمود دور إضافي.
