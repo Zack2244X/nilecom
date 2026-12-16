@@ -48,6 +48,7 @@ test("recharge flow completes in under 30 seconds with a receipt", async ({ page
 test("plan purchase flow completes with a subscription receipt", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
+  test.info().annotations.push({ type: "note", description: "pageerrors are asserted empty at the end" });
   await login(page, CUSTOMER.email, CUSTOMER.password);
   await page.goto("/plans");
   await expect(page.getByTestId("plans-store")).toBeVisible();
@@ -63,6 +64,7 @@ test("plan purchase flow completes with a subscription receipt", async ({ page }
     }
   }
   expect(clicked, `no enabled buy button found; page errors: ${pageErrors.join("; ")}`).toBe(true);
+  expect(pageErrors, "no page errors on plans").toEqual([]);
   await expect(page.getByTestId("checkout")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("pay-button").click();
   await expect(page.getByTestId("receipt")).toBeVisible({ timeout: 20_000 });

@@ -169,7 +169,8 @@ async function main(): Promise<void> {
   }
 
   const ticketCount = await prisma.supportTicket.count();
-  check(ticketCount >= 8 && ticketCount <= 12, `Seed: expected 8-12 tickets, found ${ticketCount}`);
+  // 8-12 is the fresh-seed baseline; a used database legitimately grows past it.
+  check(ticketCount >= 8, `Seed: expected at least 8 tickets (fresh seed baseline 8-12), found ${ticketCount}`);
 
   const eveningUsage = (await prisma.$queryRawUnsafe(
     "SELECT COUNT(*) c FROM USAGE_RECORDS WHERE CAST(strftime('%H', Usage_Datetime / 1000, 'unixepoch') AS INT) >= 17"

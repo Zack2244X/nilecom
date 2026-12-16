@@ -6,6 +6,8 @@ import { endpoints, PlanView } from "../../api/endpoints";
 import { Button, Card, ErrorState, EmptyState, SectionTitle, Badge } from "../../components/ui";
 import { useMyLines, linePhoneNumber, activeSubscriptionFor, useActiveSubscriptions, formatNumberSafe } from "./Home";
 import { useAuth } from "../../auth/AuthContext";
+import { assertOnline } from "../../api/client";
+import toast from "react-hot-toast";
 
 function planAllowanceSummary(plan: PlanView): { label: string; units: number; unit: string; extra: number }[] {
   return plan.Allowances.map((a) => ({
@@ -60,6 +62,12 @@ export default function Plans() {
   if (plansQuery.isPending) return <div className="space-y-4">{[1, 2, 3].map((i) => <div key={i} className="h-40 animate-pulse rounded-card bg-muted/15" />)}</div>;
 
   function startCheckout(plan: PlanView) {
+    try {
+      assertOnline();
+    } catch {
+      toast.error(t("common.offlinePayments"));
+      return;
+    }
     navigate("/checkout", { state: { purpose: "Plan_Purchase", planId: plan.Plan_ID, amount: plan.Plan_Price / 100, lineId: line?.Line_ID } });
   }
 

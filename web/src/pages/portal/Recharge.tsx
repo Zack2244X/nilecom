@@ -5,6 +5,7 @@ import { toast } from "react-hot-toast";
 import { Button, Card, Input, Sheet } from "../../components/ui";
 import { useMyLines, linePhoneNumber } from "./Home";
 import { useAuth } from "../../auth/AuthContext";
+import { assertOnline } from "../../api/client";
 
 const QUICK_AMOUNTS = [25, 50, 100, 200];
 
@@ -24,6 +25,12 @@ export default function Recharge() {
 
   function goCheckout(value: number) {
     if (!line) return;
+    try {
+      assertOnline();
+    } catch {
+      toast.error(t("common.offlinePayments"));
+      return;
+    }
     navigate("/checkout", { state: { purpose: "Recharge", amount: value, lineId: line.Line_ID } });
   }
 
